@@ -24,7 +24,7 @@ class ReadClueAction : public plansys2::ActionExecutorClient
       service_response_received_ = false;
       service_request_sent_ = false;
       valid_service_response_ = false;
-      location_ = "";
+      location_from_service_ = "";
       location_description_ = "";
       key_location_ = "";
       treasure_location_ = "";
@@ -33,9 +33,9 @@ class ReadClueAction : public plansys2::ActionExecutorClient
 
       detected_marker_ = false;
       marker_id_ = -1;
-      location_ = "";
+      location_from_topic_ = "";
       detected_marker_subscription_ = this->create_subscription<DetectedMarker>(
-                "/detected_marker",10,std::bind(&DetectedMarker::detected_marker_callback,this,std::placeholders::_1));
+                "/detected_marker",10,std::bind(&ReadClueAction::detected_marker_callback,this,std::placeholders::_1));
       get_clue_client_ = this->create_client<GetClue>("get_clue");
     }
 
@@ -50,10 +50,11 @@ class ReadClueAction : public plansys2::ActionExecutorClient
       if (detected_marker_) {
         detected_marker_ = false;
 
-        if (possible_location_names_.contains(location_from_topic_)) {
+        if (possible_location_names_.find(location_from_topic_) != possible_location_names_.end()) {
           //position received is valid (if not keep on listening from topic)
 
-          if (problem_expert_->existPredicate(plansys2::Predicate("(robot_at rosbot " + location_ + ")"))) {
+          if (problem_expert_->existPredicate(
+              plansys2::Predicate("(robot_at rosbot " + location_from_topic_ + ")"))) {
             // position received is same as current (retreived from pddl problem file)
             
             get_clue_request();// getting clue
@@ -78,7 +79,7 @@ class ReadClueAction : public plansys2::ActionExecutorClient
           // adding target locations
           for(const auto& clue_location : clue_locations_)
           {
-            if(possible_location_names_.contains(clue_location)){
+            if(possible_location_names_.find(clue_location) != possible_location_names_.end()){
               std::string predicate_string = "(target " + clue_location + ")";
               safe_add_predicate(predicate_string);
             }
@@ -90,7 +91,7 @@ class ReadClueAction : public plansys2::ActionExecutorClient
             std::string predicate_string = "(key_at " + location_from_topic_ + ")";
             safe_add_predicate(predicate_string);
           }
-          else if (possible_location_names_.contains(key_location_)){
+          else if (possible_location_names_.find(key_location_) != possible_location_names_.end()){
             std::string predicate_string = "(key_at " + key_location_ + ")";
             safe_add_predicate(predicate_string);
             predicate_string = "(target " + key_location_ + ")";
@@ -103,8 +104,8 @@ class ReadClueAction : public plansys2::ActionExecutorClient
             std::string predicate_string = "(treasure_at " + location_from_topic_ + ")";
             safe_add_predicate(predicate_string);
           }
-          else if (possible_location_names_.contains(treasure_location_)){
-            std::string predicate_string = "(key_at " + treasure_location_ + ")";
+          else if (possible_location_names_.find(treasure_location_) != possible_location_names_.end()){
+            std::string predicate_string = "(treasure_at " + treasure_location_ + ")";
             safe_add_predicate(predicate_string);
             predicate_string = "(target " + treasure_location_ + ")";
             safe_add_predicate(predicate_string);
@@ -139,19 +140,21 @@ class ReadClueAction : public plansys2::ActionExecutorClient
           auto response = future.get();
           valid_service_response_ = response->valid;
           if (response->valid) {
-            RCLCPP_INFO(this->get_logger(), "Get-clue succeeded; location visited: %s.",response->location);
+            RCLCPP_INFO(
+              this->get_logger(), "Get-clue succeeded; location visited: %s.",
+              response->location.c_str());
             location_from_service_ = response->location;
-            location_description_ = response->loaction_description;
+            location_description_ = response->description;
             key_location_ = response->key_location;
             treasure_location_ = response->treasure_location;
             key_here_ = response->key_here;
             treasure_here_ = response->treasure_here;
             int i = 0;
-            for(const auto& clue_location : msg->clue_locations)
+            for(const auto& clue_location : response->clue_locations)
             {
               clue_locations_[i] = clue_location;
               i++;
-              if(i==4)
+              if(i == 4)
                 break;
             }
           } 
