@@ -20,13 +20,14 @@ find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
+find_package(lifecycle_msgs REQUIRED)
 find_package(treasure_hunt_interfaces REQUIRED)
 find_package(treasure_hunt_planning_interfaces REQUIRED)
 find_package(yaml-cpp REQUIRED)
 
 add_executable(move_to_action src/move_to_action.cpp)
 ament_target_dependencies(move_to_action
-  rclcpp rclcpp_action plansys2_executor geometry_msgs nav2_msgs ament_index_cpp)
+  rclcpp rclcpp_action plansys2_executor geometry_msgs nav2_msgs ament_index_cpp lifecycle_msgs)
 target_link_libraries(move_to_action yaml-cpp::yaml-cpp)
 
 add_executable(search_marker_action src/search_marker_action.cpp)

@@ -1,0 +1,8 @@
+search_marker:
+  ros__parameters:
+    angular_speed: 0.3      # rad/s, rot speed limit
+    max_rotation: 7.0       # circa 2pi
+    k_omega: 0.002          # (rad/s) / px , proportional constant 
+    u_tolerance: 20.0       # px
+    min_side_px: 10.0       # px, other boxes that rosbot could see while rotating are < 10px
+    timeout: 180.0          # s
